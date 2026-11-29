@@ -237,13 +237,8 @@ func (b *Board) isValidSquare(square string) bool {
 //nolint:gocyclo // Move validation logic is inherently complex
 func (b *Board) DoMove(mv *Move, player int) error {
 	if mv.isPlace() {
-		// Check if square is empty
 		if len(b.Squares[mv.Square]) > 0 {
-			topStone := b.TopStone(mv.Square)
-			// Can't place on standing stones or capstones
-			if topStone.Type == StoneStanding || topStone.Type == StoneCap {
-				return fmt.Errorf("cannot place stone on %s at %s", topStone.Type, mv.Square)
-			}
+			return fmt.Errorf("cannot place stone on occupied square %s", mv.Square)
 		}
 
 		stone := &Stone{
