@@ -305,3 +305,26 @@ func TestValidSquareIntegerOverflowPrevention(t *testing.T) {
 		t.Errorf("isValidSquare should return false for column beyond board size")
 	}
 }
+
+func TestPlaceOnOccupiedSquare(t *testing.T) {
+	for _, top := range []string{StoneFlat, StoneStanding, StoneCap} {
+		t.Run(top, func(t *testing.T) {
+			b := &Board{Size: 5}
+			if err := b.Init(); err != nil {
+				t.Fatal(err)
+			}
+			b.Squares["a1"] = []*Stone{{Type: top, Player: PlayerBlack}}
+
+			mv, err := NewMove("a1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := b.DoMove(mv, PlayerWhite); err == nil {
+				t.Errorf("placing on a square topped by %s should fail", top)
+			}
+			if got := len(b.Squares["a1"]); got != 1 {
+				t.Errorf("a1 has %d stones, want 1", got)
+			}
+		})
+	}
+}

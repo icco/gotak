@@ -269,8 +269,18 @@ func TestStackControl(t *testing.T) {
 		t.Fatalf("First turn failed: %v", err)
 	}
 
-	// White places a stone, then black places on top
-	err = game.DoTurn("c3", "c3")
+	// White places a stone, then black moves a stone on top
+	err = game.DoTurn("c3", "d3")
+	if err != nil {
+		t.Fatalf("Failed to place stones: %v", err)
+	}
+
+	capture, err := NewMove("d3<")
+	if err != nil {
+		t.Fatalf("Failed to create move: %v", err)
+	}
+
+	err = game.Board.DoMove(capture, PlayerBlack)
 	if err != nil {
 		t.Fatalf("Failed to create stack: %v", err)
 	}
