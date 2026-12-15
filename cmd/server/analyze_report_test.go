@@ -196,7 +196,7 @@ func TestAnalyzeReport_HTMLEscapesHostileInput(t *testing.T) {
 		Moves:     analysisMoves,
 		MoveCount: len(analysisMoves),
 		Agreed:    1,
-	})
+	}, "")
 
 	renderBody := rec.Body.String()
 	if strings.Contains(renderBody, hostileComment) {
