@@ -71,7 +71,6 @@ var (
 // @contact.url http://github.com/icco/gotak
 // @license.name MIT
 // @license.url https://github.com/icco/gotak/blob/main/LICENSE
-// @host gotak.app
 // @BasePath /
 // @securityDefinitions.apikey BearerAuth
 // @in header
@@ -192,6 +191,14 @@ type routerOptions struct {
 // buildRouter wires the chi router with logging, CORS, security headers,
 // /metrics, and otelhttp instrumentation (excluding /metrics).
 func buildRouter(opts routerOptions) http.Handler {
+	swaggerHandler := httpSwagger.Handler(
+		httpSwagger.URL(swaggerDocURL),
+	)
+	swaggerPolicy, err := swaggerCSP(swaggerHandler)
+	if err != nil {
+		log.Panicw("failed to build swagger csp", zap.Error(err))
+	}
+
 	r := chi.NewRouter()
 	r.Use(middleware.ClientIPFromXFF(trustedProxies...))
 	r.Use(logging.Middleware(log.Desugar()))
@@ -216,24 +223,23 @@ func buildRouter(opts routerOptions) http.Handler {
 
 	r.Group(func(r chi.Router) {
 		r.Use(secure.New(secure.Options{
-			BrowserXssFilter:     true,
-			ContentTypeNosniff:   true,
-			FrameDeny:            true,
-			HostsProxyHeaders:    []string{"X-Forwarded-Host"},
-			IsDevelopment:        opts.IsDev,
-			SSLProxyHeaders:      map[string]string{"X-Forwarded-Proto": "https"},
-			SSLRedirect:          !opts.IsDev,
-			STSIncludeSubdomains: true,
-			STSPreload:           true,
-			STSSeconds:           315360000,
+			BrowserXssFilter:      true,
+			ContentSecurityPolicy: csp,
+			ContentTypeNosniff:    true,
+			FrameDeny:             true,
+			HostsProxyHeaders:     []string{"X-Forwarded-Host"},
+			IsDevelopment:         opts.IsDev,
+			SSLProxyHeaders:       map[string]string{"X-Forwarded-Proto": "https"},
+			SSLRedirect:           !opts.IsDev,
+			STSIncludeSubdomains:  true,
+			STSPreload:            true,
+			STSSeconds:            315360000,
 		}).Handler)
 
 		r.Get("/", rootHandler)
 		r.Get("/healthz", healthCheckHandler)
 		r.Get("/.well-known/assetlinks.json", assetLinksHandler)
-		r.Get("/swagger/*", httpSwagger.Handler(
-			httpSwagger.URL("https://gotak.app/swagger/doc.json"),
-		))
+		r.With(secure.New(secure.Options{ContentSecurityPolicy: swaggerPolicy}).Handler).Get("/swagger/*", swaggerHandler)
 
 		r.Mount("/auth", AuthRoutes())
 

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/unrolled/secure"
 	"go.icco.me/gotak"
 	"go.icco.me/gotak/ai"
 	"go.icco.me/gutil/logging"
@@ -64,6 +65,7 @@ type reportViewModel struct {
 	EvalGraphSVG    template.HTML
 	CriticalMoments []reportCriticalMomentItem
 	Moves           []reportMoveItem
+	Nonce           string
 }
 
 var uncachedReportTemplate = template.Must(template.New("uncached").Parse(`<!DOCTYPE html>
@@ -313,8 +315,9 @@ h2 {
 </head>
 <body>
 <div class="no-print">
-  <button type="button" onclick="window.print()" class="print-button">Print to PDF</button>
+  <button type="button" class="print-button">Print to PDF</button>
 </div>
+<script nonce="{{.Nonce}}">document.querySelector(".print-button").addEventListener("click", () => window.print());</script>
 
 <h1>Game Analysis: {{.Slug}}</h1>
 
@@ -488,7 +491,7 @@ func getAnalyzeReportWithDB(w http.ResponseWriter, r *http.Request, db *gorm.DB)
 		return
 	}
 
-	renderAnalyzeReport(w, l, game, cfg, levelName, cached)
+	renderAnalyzeReport(w, l, game, cfg, levelName, cached, secure.CSPNonce(r.Context()))
 }
 
 type uncachedReportData struct {
@@ -506,7 +509,7 @@ func renderUncachedReport(w http.ResponseWriter, data uncachedReportData) {
 	}
 }
 
-func renderAnalyzeReport(w http.ResponseWriter, l *zap.SugaredLogger, game *gotak.Game, cfg ai.AIConfig, levelName string, cached AnalyzeResponse) {
+func renderAnalyzeReport(w http.ResponseWriter, l *zap.SugaredLogger, game *gotak.Game, cfg ai.AIConfig, levelName string, cached AnalyzeResponse, nonce string) {
 	player1, err := game.GetMeta("Player1")
 	if err != nil || player1 == "" {
 		player1 = "White"
@@ -637,6 +640,7 @@ func renderAnalyzeReport(w http.ResponseWriter, l *zap.SugaredLogger, game *gota
 		EvalGraphSVG:    graphSVG,
 		CriticalMoments: criticalItems,
 		Moves:           moveItems,
+		Nonce:           nonce,
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
