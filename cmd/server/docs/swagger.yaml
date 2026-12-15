@@ -628,7 +628,6 @@ definitions:
       user_id:
         type: integer
     type: object
-host: gotak.app
 info:
   contact:
     name: API Support

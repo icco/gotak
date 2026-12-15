@@ -71,7 +71,6 @@ var (
 // @contact.url http://github.com/icco/gotak
 // @license.name MIT
 // @license.url https://github.com/icco/gotak/blob/main/LICENSE
-// @host gotak.app
 // @BasePath /
 // @securityDefinitions.apikey BearerAuth
 // @in header
