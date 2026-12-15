@@ -14,6 +14,9 @@ import (
 // csp covers the HTML pages; $NONCE is expanded per request by unrolled/secure.
 const csp = "default-src 'none'; script-src 'self' $NONCE; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
+// swaggerDocURL is same-origin so the UI works on any host under connect-src 'self'.
+const swaggerDocURL = "/swagger/doc.json"
+
 var inlineScript = regexp.MustCompile(`(?s)<script>(.*?)</script>`)
 
 // swaggerCSP allows the Swagger UI bundle plus the inline bootstrap script that

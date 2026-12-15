@@ -193,7 +193,7 @@ type routerOptions struct {
 // /metrics, and otelhttp instrumentation (excluding /metrics).
 func buildRouter(opts routerOptions) http.Handler {
 	swaggerHandler := httpSwagger.Handler(
-		httpSwagger.URL("https://gotak.app/swagger/doc.json"),
+		httpSwagger.URL(swaggerDocURL),
 	)
 	swaggerPolicy, err := swaggerCSP(swaggerHandler)
 	if err != nil {

@@ -22,7 +22,7 @@ func TestContentSecurityPolicy(t *testing.T) {
 		t.Errorf("/: Content-Security-Policy = %q, want %q", got, csp)
 	}
 
-	wantSwagger, err := swaggerCSP(httpSwagger.Handler(httpSwagger.URL("https://gotak.app/swagger/doc.json")))
+	wantSwagger, err := swaggerCSP(httpSwagger.Handler(httpSwagger.URL(swaggerDocURL)))
 	if err != nil {
 		t.Fatalf("swaggerCSP: %v", err)
 	}
