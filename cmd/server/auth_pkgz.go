@@ -476,11 +476,13 @@ func generateJWTForUser(user *User) (string, error) {
 	return tokenString, nil
 }
 
+var errUnauthenticated = errors.New("unauthenticated")
+
 func getCurrentUser(r *http.Request) (*User, error) {
 	// Get token from Authorization header
 	authHeader := r.Header.Get("Authorization")
 	if !strings.HasPrefix(authHeader, "Bearer ") {
-		return nil, fmt.Errorf("missing or invalid authorization header")
+		return nil, fmt.Errorf("%w: missing or invalid authorization header", errUnauthenticated)
 	}
 
 	tokenString := strings.TrimPrefix(authHeader, "Bearer ")
@@ -489,7 +491,7 @@ func getCurrentUser(r *http.Request) (*User, error) {
 	tokenService := auth.TokenService()
 	claims, err := tokenService.Parse(tokenString)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", errUnauthenticated, err)
 	}
 
 	userID := claims.User.ID
@@ -513,7 +515,11 @@ func authMiddleware(next http.Handler) http.Handler {
 		l := logging.FromContext(r.Context())
 		user, err := getCurrentUser(r)
 		if err != nil {
-			l.Errorw("authentication failed", zap.Error(err))
+			if errors.Is(err, errUnauthenticated) {
+				l.Warnw("authentication failed", zap.Error(err))
+			} else {
+				l.Errorw("authentication failed", zap.Error(err))
+			}
 			if err := Renderer.JSON(w, http.StatusUnauthorized, ErrorResponse{Error: "authentication required"}); err != nil {
 				l.Errorw("failed to render JSON", zap.Error(err))
 			}
