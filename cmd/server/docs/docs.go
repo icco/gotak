@@ -833,6 +833,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/main.GameStateResponse"
                         }
                     },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/main.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
