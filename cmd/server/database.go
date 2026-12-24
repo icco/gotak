@@ -169,6 +169,10 @@ func getGame(db *gorm.DB, slug string) (*gotak.Game, error) {
 	// Get Size
 	var tag Tag
 	if err := db.Where("game_id = ? AND key = ?", id, "Size").First(&tag).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			// Not %w: a game without its Size tag is corrupt, not missing.
+			return nil, fmt.Errorf("game %d has no Size tag: %v", id, err)
+		}
 		return nil, err
 	}
 
