@@ -47,8 +47,10 @@ func openDB(dbURL string) (*gorm.DB, error) {
 		return nil, fmt.Errorf("DATABASE_URL is empty")
 	}
 
+	gormLogger := zapgorm2.New(log.Desugar())
+	gormLogger.IgnoreRecordNotFoundError = true
 	config := &gorm.Config{
-		Logger: zapgorm2.New(log.Desugar()),
+		Logger: gormLogger,
 	}
 
 	db, err := gorm.Open(postgres.Open(dbURL), config)
@@ -158,6 +160,9 @@ func getGameID(db *gorm.DB, slug string) (int64, error) {
 	return game.ID, nil
 }
 
+// errMissingSizeTag is distinct from gorm.ErrRecordNotFound so a corrupt game is not reported as missing.
+var errMissingSizeTag = errors.New("game has no Size tag")
+
 func getGame(db *gorm.DB, slug string) (*gotak.Game, error) {
 	id, err := getGameID(db, slug)
 	if err != nil {
@@ -167,6 +172,9 @@ func getGame(db *gorm.DB, slug string) (*gotak.Game, error) {
 	// Get Size
 	var tag Tag
 	if err := db.Where("game_id = ? AND key = ?", id, "Size").First(&tag).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("game %d: %w", id, errMissingSizeTag)
+		}
 		return nil, err
 	}
 
