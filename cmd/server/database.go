@@ -47,8 +47,10 @@ func openDB(dbURL string) (*gorm.DB, error) {
 		return nil, fmt.Errorf("DATABASE_URL is empty")
 	}
 
+	gormLogger := zapgorm2.New(log.Desugar())
+	gormLogger.IgnoreRecordNotFoundError = true
 	config := &gorm.Config{
-		Logger: zapgorm2.New(log.Desugar()),
+		Logger: gormLogger,
 	}
 
 	db, err := gorm.Open(postgres.Open(dbURL), config)

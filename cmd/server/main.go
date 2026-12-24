@@ -953,6 +953,7 @@ func annotateHandler(w http.ResponseWriter, r *http.Request) {
 // @Produce json
 // @Param slug path string true "Game slug identifier"
 // @Success 200 {object} GameStateResponse
+// @Failure 404 {object} ErrorResponse
 // @Failure 500 {object} ErrorResponse
 // @Router /game/{slug} [get]
 func getGameHandler(w http.ResponseWriter, r *http.Request) {
@@ -970,6 +971,12 @@ func getGameHandler(w http.ResponseWriter, r *http.Request) {
 	slug := ugcPolicy.Sanitize(chi.URLParamFromCtx(ctx, "slug"))
 	state, err := buildGameStateResponse(db, slug)
 	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			if err := Renderer.JSON(w, http.StatusNotFound, ErrorResponse{Error: "game not found"}); err != nil {
+				l.Errorw("failed to render JSON", zap.Error(err))
+			}
+			return
+		}
 		l.Errorw("could not get game", "slug", slug, zap.Error(err))
 		if err := Renderer.JSON(w, 500, map[string]string{"error": err.Error()}); err != nil {
 			l.Errorw("failed to render JSON", zap.Error(err))
